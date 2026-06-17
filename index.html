@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#F0EEE6" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="UTC → Central" />
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
+<link rel="icon" type="image/png" sizes="1024x1024" href="images/icon-1024.png" />
+<link rel="apple-touch-icon" href="images/icon-1024.png" />
+<link rel="apple-touch-icon" sizes="1024x1024" href="images/icon-1024.png" />
+<title>UTC → Central</title>
+<style>
+  :root{
+    --cream:#F0EEE6;
+    --cream-2:#E8E5D9;
+    --surface:#FBFAF6;
+    --surface-2:#FFFFFF;
+    --ink:#1F1D1A;
+    --ink-soft:#56524B;
+    --ink-faint:#8E897D;
+    --line:#E4E0D2;
+    --coral:#D97757;
+    --coral-deep:#BE5F3D;
+    --green:#3FA34D;
+    --shadow:rgba(31,29,26,.10);
+    --shadow-soft:rgba(31,29,26,.05);
+  }
+
+  *{
+    margin:0; padding:0; box-sizing:border-box;
+    -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  html,body{
+    height:100%;
+    overflow:hidden;
+    overscroll-behavior:none;
+    -webkit-text-size-adjust:100%;
+    text-size-adjust:100%;
+  }
+
+  body{
+    position:fixed;
+    inset:0;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(170deg,#F4F2EB 0%,var(--cream) 42%,var(--cream-2) 100%);
+    touch-action:manipulation;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  #app{
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    gap:clamp(10px,2.2vh,18px);
+    max-width:440px;
+    margin:0 auto;
+    padding:
+      calc(env(safe-area-inset-top) + 14px)
+      calc(env(safe-area-inset-right) + 20px)
+      calc(env(safe-area-inset-bottom) + 14px)
+      calc(env(safe-area-inset-left) + 20px);
+  }
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex:0 0 auto;
+  }
+  .mark{
+    width:26px; height:26px;
+    flex:0 0 auto;
+    display:block;
+    animation:spin 24s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .title{
+    font-size:18px;
+    font-weight:680;
+    letter-spacing:.2px;
+  }
+  .title b{color:var(--coral);font-weight:680;}
+  .live{
+    margin-left:auto;
+    display:flex; align-items:center; gap:6px;
+    font-size:12px; font-weight:640;
+    color:var(--green);
+    letter-spacing:.6px;
+    text-transform:uppercase;
+  }
+  .dot{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--green);
+    box-shadow:0 0 0 0 rgba(63,163,77,.45);
+    animation:pulse 2s ease-out infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(63,163,77,.45);}
+    70%{box-shadow:0 0 0 7px rgba(63,163,77,0);}
+    100%{box-shadow:0 0 0 0 rgba(63,163,77,0);}
+  }
+
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:22px;
+    box-shadow:0 1px 2px var(--shadow-soft),0 10px 26px -18px var(--shadow);
+  }
+
+  .label{
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:1.4px;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+  }
+
+  /* ---------- NOW card ---------- */
+  .now{
+    flex:0 0 auto;
+    padding:18px 20px 16px;
+    text-align:center;
+    background:
+      radial-gradient(120% 120% at 50% -20%,rgba(217,119,87,.07),transparent 60%),
+      var(--surface);
+  }
+  .now-time{
+    font-size:clamp(40px,12.5vw,52px);
+    font-weight:720;
+    line-height:1.04;
+    letter-spacing:-1px;
+    font-variant-numeric:tabular-nums;
+    margin:6px 0 4px;
+  }
+  .ampm{font-size:.46em;font-weight:680;color:var(--ink-soft);margin-left:.16em;letter-spacing:0;}
+  .now-meta{
+    font-size:15px;
+    font-weight:560;
+    color:var(--ink-soft);
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .now-utc{
+    margin-top:12px;
+    padding-top:12px;
+    border-top:1px solid var(--line);
+    font-size:14px;
+    font-weight:560;
+    color:var(--ink-faint);
+    font-variant-numeric:tabular-nums;
+  }
+  .now-utc b{color:var(--ink-soft);font-weight:680;letter-spacing:.4px;}
+
+  .badge{
+    display:inline-block;
+    font-size:12px; font-weight:720;
+    letter-spacing:.5px;
+    color:var(--coral-deep);
+    background:rgba(217,119,87,.12);
+    border-radius:999px;
+    padding:3px 9px;
+    font-variant-numeric:normal;
+  }
+
+  /* ---------- converter card ---------- */
+  .conv{
+    flex:1 1 auto;
+    min-height:0;
+    padding:18px 20px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    gap:12px;
+  }
+  .field{display:flex;flex-direction:column;gap:8px;}
+  .field .label{padding-left:2px;}
+
+  .utc-inputs{ display:flex; gap:10px; }
+  .utc-inputs .date{ flex:1.3; }
+  .utc-inputs .time{ flex:1; }
+
+  .picker,
+  .utc-time-input{
+    -webkit-appearance:none; appearance:none;
+    width:100%;
+    font-family:inherit;
+    font-size:17px;
+    font-weight:600;
+    color:var(--ink);
+    background:var(--surface-2);
+    border:1.5px solid var(--line);
+    border-radius:14px;
+    padding:13px 12px;
+    min-height:50px;
+    text-align:center;
+    transition:border-color .15s ease, box-shadow .15s ease, transform .08s ease;
+  }
+  .utc-time-input{
+    -webkit-user-select:text;
+    user-select:text;
+    caret-color:transparent;
+    font-variant-numeric:tabular-nums;
+  }
+  .utc-time-input.pending-edit{
+    color:var(--ink-faint);
+  }
+  .utc-time-input::placeholder{
+    color:var(--ink-faint);
+    opacity:.62;
+  }
+  .picker{
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    cursor:pointer;
+  }
+  .picker:active{ transform:scale(.98); }
+  .picker .caret{ width:11px; height:11px; opacity:.4; flex:0 0 auto; }
+  .utc-time-input:focus,
+  .picker:focus-visible{
+    outline:none;
+    border-color:var(--coral);
+    box-shadow:0 0 0 3px rgba(217,119,87,.16);
+  }
+
+  .arrow{
+    align-self:center;
+    width:34px;height:34px;
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;
+    background:linear-gradient(180deg,var(--coral),var(--coral-deep));
+    border-radius:50%;
+    box-shadow:0 6px 14px -6px rgba(190,95,61,.7);
+    margin:-1px 0;
+  }
+  .arrow svg{width:18px;height:18px;display:block;}
+
+  .result{
+    background:var(--surface-2);
+    border:1.5px solid var(--line);
+    border-radius:16px;
+    padding:14px 16px;
+    text-align:center;
+    cursor:pointer;
+    transition:transform .08s ease, box-shadow .15s ease;
+  }
+  .result:active{transform:scale(.985);}
+  .res-time{
+    font-size:clamp(30px,9.5vw,40px);
+    font-weight:720;
+    line-height:1.05;
+    letter-spacing:-.5px;
+    font-variant-numeric:tabular-nums;
+    margin:5px 0 5px;
+  }
+  .res-meta{
+    font-size:13.5px;
+    font-weight:560;
+    color:var(--ink-soft);
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    flex-wrap:wrap;
+  }
+  .res-meta .sep{color:var(--line);}
+  .copyhint{
+    margin-top:8px;
+    font-size:11px; font-weight:600; letter-spacing:.4px;
+    color:var(--ink-faint);
+    text-transform:uppercase;
+  }
+
+  .now-btn{
+    align-self:center;
+    font-family:inherit;
+    font-size:14px; font-weight:680;
+    color:var(--coral-deep);
+    background:rgba(217,119,87,.10);
+    border:1px solid rgba(217,119,87,.22);
+    border-radius:999px;
+    padding:9px 18px;
+    cursor:pointer;
+    transition:transform .08s ease, background .15s ease;
+  }
+  .now-btn:active{transform:scale(.96);background:rgba(217,119,87,.18);}
+
+  footer{
+    flex:0 0 auto;
+    text-align:center;
+    font-size:11.5px;
+    font-weight:540;
+    color:var(--ink-faint);
+    letter-spacing:.2px;
+    line-height:1.4;
+  }
+
+  /* ---------- copy toast ---------- */
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:calc(env(safe-area-inset-bottom) + 26px);
+    transform:translate(-50%,14px);
+    background:var(--ink);
+    color:#fff;
+    font-size:13.5px; font-weight:620;
+    padding:10px 18px;
+    border-radius:999px;
+    box-shadow:0 10px 30px -8px rgba(31,29,26,.5);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+    z-index:50;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+
+  /* ---------- date bottom sheet ---------- */
+  .sheet-scrim{
+    position:fixed; inset:0; z-index:60;
+    display:flex; align-items:flex-end; justify-content:center;
+    background:rgba(31,29,26,.32);
+    -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+    opacity:0; visibility:hidden;
+    transition:opacity .28s ease, visibility .28s ease;
+  }
+  .sheet-scrim.open{ opacity:1; visibility:visible; }
+  .sheet{
+    width:100%; max-width:440px;
+    background:linear-gradient(180deg,#FBFAF6,#F3F1E9);
+    border:1px solid var(--line); border-bottom:none;
+    border-radius:28px 28px 0 0;
+    box-shadow:0 -18px 44px -18px rgba(31,29,26,.45);
+    padding:10px 20px calc(env(safe-area-inset-bottom) + 24px);
+    transform:translateY(102%);
+    transition:transform .34s cubic-bezier(.32,.72,0,1);
+  }
+  .sheet-scrim.open .sheet{ transform:translateY(0); }
+  .sheet-grab{
+    width:38px; height:5px; border-radius:3px;
+    background:var(--line); margin:8px auto 16px;
+  }
+  .sheet-title{
+    text-align:center;
+    font-size:11.5px; font-weight:700; letter-spacing:1.4px;
+    text-transform:uppercase; color:var(--ink-faint);
+    margin-bottom:18px;
+  }
+  .sheet-opts{ display:flex; gap:12px; }
+  .opt{
+    flex:1;
+    display:flex; flex-direction:column; align-items:center; gap:7px;
+    font-family:inherit;
+    background:var(--surface-2);
+    border:1.5px solid var(--line);
+    border-radius:20px;
+    padding:20px 12px;
+    cursor:pointer;
+    transition:transform .12s ease, border-color .15s ease, background .15s ease, box-shadow .15s ease;
+  }
+  .opt:active{ transform:scale(.96); }
+  .opt-label{ font-size:19px; font-weight:720; letter-spacing:.2px; color:var(--ink); }
+  .opt-date{ font-size:14px; font-weight:560; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .opt.selected{
+    border-color:var(--coral);
+    background:rgba(217,119,87,.10);
+    box-shadow:0 0 0 3px rgba(217,119,87,.12);
+  }
+  .opt.selected .opt-label,
+  .opt.selected .opt-date{ color:var(--coral-deep); }
+
+  /* ---------- landscape lock ---------- */
+  .rotate{
+    display:none;
+    position:fixed; inset:0;
+    z-index:100;
+    background:var(--cream);
+    color:var(--ink);
+    flex-direction:column;
+    align-items:center; justify-content:center;
+    gap:16px;
+    text-align:center;
+    padding:30px;
+  }
+  .rotate svg{width:46px;height:46px;color:var(--coral);}
+  .rotate p{font-size:17px;font-weight:620;max-width:260px;line-height:1.4;}
+  @media (orientation:landscape) and (max-height:550px){
+    #app{display:none;}
+    .rotate{display:flex;}
+  }
+</style>
+</head>
+<body>
+
+  <div id="app">
+    <header>
+      <svg class="mark" viewBox="0 0 28 28" aria-hidden="true">
+        <g stroke="#D97757" stroke-width="2.6" stroke-linecap="round">
+          <line x1="17" y1="14" x2="25" y2="14"/>
+          <line x1="16.1" y1="16.1" x2="21.8" y2="21.8"/>
+          <line x1="14" y1="17" x2="14" y2="25"/>
+          <line x1="11.9" y1="16.1" x2="6.2" y2="21.8"/>
+          <line x1="11" y1="14" x2="3" y2="14"/>
+          <line x1="11.9" y1="11.9" x2="6.2" y2="6.2"/>
+          <line x1="14" y1="11" x2="14" y2="3"/>
+          <line x1="16.1" y1="11.9" x2="21.8" y2="6.2"/>
+        </g>
+      </svg>
+      <span class="title">UTC <b>→</b> Central</span>
+      <span class="live"><span class="dot"></span> Live</span>
+    </header>
+
+    <section class="now card">
+      <div class="label">Central Time · Now</div>
+      <div class="now-time" id="nowCentral">—</div>
+      <div class="now-meta">
+        <span id="nowCentralDate">—</span>
+        <span class="badge" id="nowZone">—</span>
+      </div>
+      <div class="now-utc"><b>UTC</b> &nbsp;<span id="nowUtc">—</span></div>
+    </section>
+
+    <section class="conv card">
+      <div class="field">
+        <span class="label">Enter a UTC date &amp; time</span>
+        <div class="utc-inputs">
+          <button type="button" id="utcDateBtn" class="picker date" aria-haspopup="dialog" aria-label="Choose UTC date">
+            <span id="utcDateLabel">—</span>
+            <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <input type="text" id="utcTime" class="time utc-time-input" inputmode="numeric" pattern="[0-9:.\s]*" placeholder="13:45" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="UTC time in 24-hour format" />
+        </div>
+      </div>
+
+      <div class="arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M6 13l6 6 6-6"/>
+        </svg>
+      </div>
+
+      <div class="result" id="resultBtn" role="button" aria-label="Copy converted time">
+        <div class="label">Central Time</div>
+        <div class="res-time" id="resTime">—</div>
+        <div class="res-meta">
+          <span id="resDate">—</span>
+          <span class="sep">•</span>
+          <span class="badge" id="resZone">—</span>
+          <span class="sep">•</span>
+          <span id="resOffset">—</span>
+        </div>
+        <div class="copyhint">Tap to copy</div>
+      </div>
+
+      <button class="now-btn" id="nowBtn" type="button">Use current time</button>
+    </section>
+
+    <footer>America/Chicago · adjusts for daylight saving automatically</footer>
+  </div>
+
+  <div class="toast" id="toast">Copied to clipboard</div>
+
+  <div class="sheet-scrim" id="dateScrim">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Select UTC date">
+      <div class="sheet-grab"></div>
+      <div class="sheet-title">Select UTC date</div>
+      <div class="sheet-opts">
+        <button type="button" class="opt" id="optToday">
+          <span class="opt-label">Today</span>
+          <span class="opt-date" id="optTodayDate">—</span>
+        </button>
+        <button type="button" class="opt" id="optTomorrow">
+          <span class="opt-label">Tomorrow</span>
+          <span class="opt-date" id="optTomorrowDate">—</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rotate">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="7" y="2" width="10" height="20" rx="2.5"/>
+      <path d="M11 19h2"/>
+    </svg>
+    <p>Please rotate your phone to portrait.</p>
+  </div>
+
+<script>
+"use strict";
+(function(){
+  const TZ = "America/Chicago";
+
+  // ---- formatters (Intl uses the device's IANA tz database -> always-correct DST) ----
+  const fCentTime = new Intl.DateTimeFormat("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true});
+  const fCentTimeMin = new Intl.DateTimeFormat("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit",hour12:true});
+  const fCentDateNow = new Intl.DateTimeFormat("en-US",{timeZone:TZ,month:"short",day:"numeric"});
+  const fCentDateRes = new Intl.DateTimeFormat("en-US",{timeZone:TZ,month:"short",day:"numeric"});
+  const fUtcTime = new Intl.DateTimeFormat("en-GB",{timeZone:"UTC",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+
+  const $ = function(id){ return document.getElementById(id); };
+  const pad = function(n){ return String(n).padStart(2,"0"); };
+
+  // Split "3:45:09 PM" -> { time:"3:45:09", ampm:"PM" } so AM/PM can be styled smaller.
+  function splitAmPm(str){
+    const m = str.match(/^(.*?)(?:\s*)(AM|PM)\s*$/i);
+    if(m){ return { time:m[1].trim(), ampm:m[2].toUpperCase() }; }
+    return { time:str, ampm:"" };
+  }
+  function timeHTML(str){
+    const p = splitAmPm(str);
+    return p.ampm ? p.time + '<span class="ampm">' + p.ampm + '</span>' : p.time;
+  }
+
+  // Zone abbreviation for an instant: "CST" or "CDT".
+  function zoneAbbr(date){
+    const parts = new Intl.DateTimeFormat("en-US",{timeZone:TZ,timeZoneName:"short",hour:"2-digit"}).formatToParts(date);
+    const z = parts.find(function(p){ return p.type === "timeZoneName"; });
+    return z ? z.value : "";
+  }
+
+  // True UTC offset (minutes) of the zone at this instant, derived from the
+  // wall-clock the zone reports -> robust across browsers, no offset-string parsing.
+  function offsetMinutes(date){
+    const dtf = new Intl.DateTimeFormat("en-US",{timeZone:TZ,hour12:false,
+      year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    const m = {};
+    dtf.formatToParts(date).forEach(function(p){ m[p.type] = p.value; });
+    let h = m.hour === "24" ? "0" : m.hour;
+    const asUTC = Date.UTC(+m.year, +m.month - 1, +m.day, +h, +m.minute, +m.second);
+    return Math.round((asUTC - date.getTime()) / 60000);
+  }
+  function offsetLabel(min){
+    const sign = min < 0 ? "−" : "+";
+    const h = Math.abs(min) / 60;
+    return "UTC" + sign + (Number.isInteger(h) ? h : h.toFixed(1));
+  }
+
+  // ---------- live "now" clock ----------
+  const nowCentral = $("nowCentral"), nowCentralDate = $("nowCentralDate"),
+        nowZone = $("nowZone"), nowUtc = $("nowUtc");
+  function tick(){
+    const now = new Date();
+    nowCentral.innerHTML = timeHTML(fCentTime.format(now));
+    nowCentralDate.textContent = fCentDateNow.format(now);
+    nowZone.textContent = zoneAbbr(now);
+    nowUtc.textContent = fUtcTime.format(now);
+  }
+
+  // ---------- converter ----------
+  const utcDateBtn = $("utcDateBtn"), utcDateLabel = $("utcDateLabel"), utcTime = $("utcTime"),
+        resTime = $("resTime"), resDate = $("resDate"), resZone = $("resZone"), resOffset = $("resOffset");
+
+  let selectedDate = "";  // chosen UTC date as "YYYY-MM-DD"
+
+  // Short "Mon D" label (no year), built in local time to avoid off-by-one.
+  const monthDayFmt = new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric"});
+  function labelFor(str){
+    const p = str.split("-").map(Number);
+    return monthDayFmt.format(new Date(p[0], p[1] - 1, p[2]));
+  }
+  // Local calendar date offset by N days, as "YYYY-MM-DD".
+  function localDate(offsetDays){
+    const n = new Date();
+    n.setDate(n.getDate() + offsetDays);
+    return n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate());
+  }
+  function setDate(str){
+    selectedDate = str;
+    utcDateLabel.textContent = labelFor(str);
+    convert();
+  }
+
+  function parseMilitaryTime(raw){
+    const original = raw.trim();
+    if(!original || /[ap]\.?m\.?/i.test(original)) return null;
+
+    const s = original.replace(/[^\d:.]/g, "");
+    if(!s) return null;
+
+    let h, m;
+    if(s.includes(":") || s.includes(".")){
+      const p = s.split(/[:.]/);
+      if(!p[0]) return null;
+      h = parseInt(p[0], 10);
+      m = p[1] ? parseInt(p[1], 10) : 0;
+    } else if(s.length <= 2){
+      h = parseInt(s, 10);
+      m = 0;
+    } else if(s.length === 3){
+      h = parseInt(s[0], 10);
+      m = parseInt(s.slice(1), 10);
+    } else if(s.length === 4){
+      h = parseInt(s.slice(0, 2), 10);
+      m = parseInt(s.slice(2), 10);
+    } else {
+      return null;
+    }
+
+    if(isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;
+    return { h:h, m:m };
+  }
+  function formatMilitaryTime(p){
+    return p.h + ":" + pad(p.m);
+  }
+  let utcTimePrimed = false, primedTimeValue = "";
+  function setTimePrimed(isPrimed){
+    utcTimePrimed = isPrimed;
+    primedTimeValue = isPrimed ? utcTime.value : "";
+    utcTime.classList.toggle("pending-edit", isPrimed);
+  }
+  function replacePrimedTime(value){
+    setTimePrimed(false);
+    utcTime.value = value || "";
+    convert();
+  }
+  function commitTime(){
+    setTimePrimed(false);
+    const parsed = parseMilitaryTime(utcTime.value);
+    utcTime.value = parsed ? formatMilitaryTime(parsed) : "";
+    convert();
+  }
+
+  // Combine the chosen UTC date + military time, treat as UTC, then render in Central.
+  function parseUtc(){
+    const dv = selectedDate, tv = parseMilitaryTime(utcTime.value);
+    if(!dv || !tv) return null;
+    const d = dv.split("-").map(Number);
+    if(d.length < 3) return null;
+    const date = new Date(Date.UTC(d[0], d[1] - 1, d[2], tv.h, tv.m, 0));
+    return isNaN(date.getTime()) ? null : date;
+  }
+  function convert(){
+    const date = parseUtc();
+    if(!date){
+      resTime.textContent = "—"; resDate.textContent = "—";
+      resZone.textContent = "—"; resOffset.textContent = "—";
+      return;
+    }
+    resTime.innerHTML = timeHTML(fCentTimeMin.format(date));
+    resDate.textContent = fCentDateRes.format(date);
+    resZone.textContent = zoneAbbr(date);
+    resOffset.textContent = offsetLabel(offsetMinutes(date));
+  }
+
+  function setToNow(){
+    const n = new Date();
+    utcTime.value = formatMilitaryTime({ h:n.getUTCHours(), m:n.getUTCMinutes() });
+    setDate(n.getUTCFullYear() + "-" + pad(n.getUTCMonth() + 1) + "-" + pad(n.getUTCDate()));
+  }
+
+  // ---- custom date sheet: Today / Tomorrow (local dates, used as the UTC date) ----
+  const scrim = $("dateScrim"), optToday = $("optToday"), optTomorrow = $("optTomorrow"),
+        optTodayDate = $("optTodayDate"), optTomorrowDate = $("optTomorrowDate");
+
+  function openSheet(){
+    const today = localDate(0), tomorrow = localDate(1);
+    optToday.dataset.date = today;
+    optTomorrow.dataset.date = tomorrow;
+    optTodayDate.textContent = labelFor(today);
+    optTomorrowDate.textContent = labelFor(tomorrow);
+    optToday.classList.toggle("selected", selectedDate === today);
+    optTomorrow.classList.toggle("selected", selectedDate === tomorrow);
+    scrim.classList.add("open");
+  }
+  function closeSheet(){ scrim.classList.remove("open"); }
+
+  utcDateBtn.addEventListener("click", openSheet);
+  optToday.addEventListener("click", function(){ setDate(optToday.dataset.date); closeSheet(); });
+  optTomorrow.addEventListener("click", function(){ setDate(optTomorrow.dataset.date); closeSheet(); });
+  scrim.addEventListener("click", function(e){ if(e.target === scrim){ closeSheet(); } });
+
+  utcTime.addEventListener("focus", function(){
+    setTimePrimed(true);
+  });
+  utcTime.addEventListener("beforeinput", function(e){
+    if(!utcTimePrimed) return;
+
+    if(e.inputType && e.inputType.indexOf("insert") === 0){
+      e.preventDefault();
+      replacePrimedTime(e.data || "");
+      return;
+    }
+
+    if(e.inputType && e.inputType.indexOf("delete") === 0){
+      e.preventDefault();
+      replacePrimedTime("");
+    }
+  });
+  utcTime.addEventListener("paste", function(e){
+    if(!utcTimePrimed) return;
+    e.preventDefault();
+    const data = e.clipboardData ? e.clipboardData.getData("text") : "";
+    replacePrimedTime(data);
+  });
+  utcTime.addEventListener("input", function(e){
+    if(utcTimePrimed){
+      const value = utcTime.value;
+      let typed = e && typeof e.data === "string" ? e.data : "";
+      if(!typed && primedTimeValue && value.indexOf(primedTimeValue) === 0){
+        typed = value.slice(primedTimeValue.length);
+      } else if(!typed && primedTimeValue && value.lastIndexOf(primedTimeValue) === value.length - primedTimeValue.length){
+        typed = value.slice(0, value.length - primedTimeValue.length);
+      } else if(!typed && value !== primedTimeValue){
+        typed = value;
+      }
+      replacePrimedTime(typed);
+      return;
+    }
+    convert();
+  });
+  utcTime.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){
+      e.preventDefault();
+      commitTime();
+      utcTime.blur();
+    }
+  });
+  utcTime.addEventListener("blur", commitTime);
+  $("nowBtn").addEventListener("click", setToNow);
+
+  // ---------- tap-to-copy result ----------
+  const toast = $("toast");
+  let toastTimer = null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 1400);
+  }
+  $("resultBtn").addEventListener("click", function(){
+    if(resTime.textContent.trim() === "—") return;
+    const parsedTime = parseMilitaryTime(utcTime.value);
+    const src = (selectedDate && parsedTime) ? (labelFor(selectedDate) + " " + formatMilitaryTime(parsedTime)) : "";
+    const txt = resTime.textContent + " " + resZone.textContent + " (Central) — from " + src + " UTC";
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ showToast("Copied to clipboard"); })
+                                        .catch(function(){ showToast("Couldn't copy"); });
+    } else {
+      showToast("Copy not supported");
+    }
+  });
+
+  // ---------- app-like behavior: block pinch / double-tap zoom ----------
+  document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
+  let lastTouch = 0;
+  document.addEventListener("touchend", function(e){
+    const now = Date.now();
+    if(now - lastTouch <= 300){ e.preventDefault(); }
+    lastTouch = now;
+  }, { passive:false });
+
+  // ---------- boot ----------
+  setToNow();
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
